@@ -1,0 +1,7 @@
+# Created by Vercel CLI
+.vercel
+.env*
+node_modules
+!.env.example
+groups.local.json
+private/*.local.txt

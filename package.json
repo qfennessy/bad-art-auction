@@ -1,0 +1,23 @@
+{
+  "name": "bad-art-auction",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env dev/server.js",
+    "test": "node --test test/*.test.js",
+    "voices": "node --env-file-if-exists=.env dev/make-voices.js",
+    "three": "esbuild dev/three-entry.js --bundle --minify --format=esm --legal-comments=inline --outfile=public/three.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "qrcode-generator": "^1.4.4",
+    "three": "^0.188.0"
+  }
+}
