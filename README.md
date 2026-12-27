@@ -33,9 +33,11 @@ To change a setting, copy `.env.example` to `.env` and fill in what you need. Gi
 
 ## Voices
 
-The spoken lines are not included. Without them the game works, and every line shows as a caption.
+The auctioneer and the talking paintings are already recorded, in `public/voice`. The recordings are not under the MIT license. They come from ElevenLabs, and they have [their own rules](public/voice/NOTICE.md): they are for playing this game, and nobody may use them to train AI. If you delete them the game still works, and every line shows as a caption.
 
-To record them, make an ElevenLabs account, put its key in `.env` as `ELEVENLABS_API_KEY`, and run `npm run voices`. That is 563 lines and about 33,000 characters, so check what your plan allows first. Later runs record only the lines that changed. Check the ElevenLabs terms before you share the recordings.
+The game speaks the guests' names during a show, and that needs your own ElevenLabs key. Without a key, those lines show as captions.
+
+To change what they say, make an ElevenLabs account, put its key in `.env` as `ELEVENLABS_API_KEY`, and run `npm run voices`. It records only the lines that changed. Recording all 563 lines takes about 33,000 characters, so check what your plan allows first, and check the ElevenLabs terms before you share your own recordings.
 
 ## Put it on the web
 
@@ -165,7 +167,11 @@ This game was built with Claude Code, in one long conversation. These are the pr
 
 46. advise how we can have a repeatable set of names for a group playing this, while not including them in the github repo. i want to open source this. i also want to include the prompts i used for this app in the app readme in github
 47. include screen shots in readme for the public copy
+48. can we include the spoken voice in the shared version
+49. what license can we use for the whole repo
 
 ## License
 
-MIT. See `LICENSE`. The parts made by other people are listed in `THIRD_PARTY.md`.
+The game is under the MIT license. See `LICENSE`. The parts made by other people are listed in `THIRD_PARTY.md`.
+
+The voice recordings are the one exception. Every `.mp3` file in `public/voice` follows [its own notice](public/voice/NOTICE.md) instead.

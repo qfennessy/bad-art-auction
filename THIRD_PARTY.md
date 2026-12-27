@@ -5,7 +5,9 @@ Created: 2026-12-27. Last edited: 2026-12-27.
 - three.js, packed into `public/three.js`. Copyright © 2010-2026 three.js authors. https://threejs.org
 - QR Code Generator for JavaScript, in `public/qrcode.js`. Copyright (c) 2009 Kazuhiko Arase. http://www.d-project.com
 
-Both use the MIT license:
+The voice recordings in `public/voice` were made with ElevenLabs. They are not under the MIT license. See `public/voice/NOTICE.md`.
+
+three.js and the QR Code Generator use the MIT license:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

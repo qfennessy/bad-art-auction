@@ -12,7 +12,7 @@ import { LOOKS } from '../public/alive.js';
 import { makeHandler } from '../lib/handler.js';
 import { memoryStore } from '../lib/store.js';
 
-const recorded = readdirSync(new URL('../public/voice/', import.meta.url)).some((f) => f.endsWith('.mp3')); // a fresh copy of the game comes without recordings
+const recorded = readdirSync(new URL('../public/voice/', import.meta.url)).some((f) => f.endsWith('.mp3')); // the game also works with the recordings deleted
 const show = (n = 4, opt = {}) => {
   const s = G.newRoom(); const ps = Array.from({ length: n }, (_, i) => G.join(s, 'P' + 'abcdefghijklmnop'[i]));
   if (opt.guest) G.setGuest(s, ps[0].id, 'Tiny');
