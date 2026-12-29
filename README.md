@@ -1,22 +1,36 @@
 # The Bad Art Auction
 
-Created: 2026-12-21. Last edited: 2026-12-27.
+Created: 2026-12-21. Last edited: 2026-12-29.
 
-A drawing and bidding party game for 4 to 16 people. Everybody draws something silly on a phone. Then a cheerful auctioneer sells the drawings on the TV, and each guest secretly has a reason to want some of them. The most money at the end wins.
+A drawing and bidding party game for 4 to 16 people. Everybody draws something silly on a phone. Everybody secretly gives each drawing one to five hearts, and a cheerful auctioneer sells it on the TV. Buy the drawings the others love, for less than they are worth. The most money at the end wins.
 
 One computer shows the TV page. Guests play in the browser on their phones, so there is nothing to install. It was made for a family Christmas in 2026.
 
 ![The TV during a sale: a drawing of a penguin in a wooden frame, with the top bid at $450](docs/screens/tv-bid.jpg)
 
-| Draw it | Read your secret order | Bid for it |
+| Draw it | Give hearts | Bid for it |
 | --- | --- | --- |
-| ![A phone with a half-traced frog, colors and drawing tools](docs/screens/phone-draw.jpg) | ![A phone showing two secret wishes, worth $800 and $500](docs/screens/phone-order.jpg) | ![A phone with three bid buttons and the secret order below them](docs/screens/phone-bid.jpg) |
+| ![A phone with a half-traced frog, colors and drawing tools](docs/screens/phone-draw.jpg) | ![A phone asking "How much do you like it?", with four of five hearts filled](docs/screens/phone-hearts.jpg) | ![A phone with three bid buttons, and a note that four hearts would pay $800](docs/screens/phone-bid.jpg) |
 
-After each sale everybody guesses the title, and the TV shows who gained and who lost.
+After each sale everybody guesses the title. Then the TV counts the hearts, and each one is money for the buyer.
 
-![The TV after a sale: Holly named the penguin and gains $250](docs/screens/tv-result.jpg)
+![The TV counting hearts: three so far, worth $600](docs/screens/tv-hearts.jpg)
+
+The last picture of each sale shows who gained and who lost.
+
+![The TV after a sale: Holly paid $550, was paid $1,000, and gains $450](docs/screens/tv-result.jpg)
 
 The guests in these pictures are made up.
+
+## The rules
+
+1. Everybody starts with $1,000. Pick one of three ideas on your phone, and draw it.
+2. Each drawing goes up on the TV. Everyone except its artist secretly gives it one to five hearts.
+3. Bid on it. The artist keeps the price.
+4. Name it. The right title pays the buyer $200, and everybody else $50.
+5. The hearts are counted. The museum pays the buyer $200 for each heart in the average.
+
+For example, Rudolph buys a drawing for $500 and names it. Its average is four hearts. Rudolph is paid $200 and $800, so Rudolph is $500 ahead.
 
 ## Play it at home
 
@@ -37,7 +51,7 @@ The auctioneer and the talking paintings are already recorded, in `public/voice`
 
 The game speaks the guests' names during a show, and that needs your own ElevenLabs key. Without a key, those lines show as captions.
 
-To change what they say, make an ElevenLabs account, put its key in `.env` as `ELEVENLABS_API_KEY`, and run `npm run voices`. It records only the lines that changed. Recording all 563 lines takes about 33,000 characters, so check what your plan allows first, and check the ElevenLabs terms before you share your own recordings.
+To change what they say, make an ElevenLabs account, put its key in `.env` as `ELEVENLABS_API_KEY`, and run `npm run voices`. It records only the lines that changed. Recording all 586 lines takes about 34,000 characters, so check what your plan allows first, and check the ElevenLabs terms before you share your own recordings.
 
 ## Put it on the web
 
@@ -47,6 +61,8 @@ The game runs on Vercel with a Neon Postgres database.
 2. Add `HOST_PASSCODE`, a password that only the host knows. Without it nobody can start an auction. Add `ELEVENLABS_API_KEY` too if you want the guests' names spoken.
 3. Run `vercel deploy --prod`.
 4. Open your address with `/tv` at the end on the computer for the TV. Phones use the address without it.
+
+Heavy use can cost money on Vercel's paid plans. A Vercel budget only warns you, unless you also tell it to pause the project.
 
 The game makes its own tables. Auctions older than 60 days are deleted when a new one starts.
 
@@ -66,11 +82,12 @@ Save the names of a group once, and guests tap their own name at every party.
 
 - Keys on the Mac: P pauses, right arrow skips ahead, M mutes all sound, B shows everybody's money, U turns the music off or on, J plays another tune, G switches between 3D and flat, N starts over (press it twice)
 - Money: tap your own money at the top of the phone to see everybody's. The TV shows it with the B key, and by itself between rounds and at the end. Both stay hidden from a sale until the answer, because the totals would show who the artist is.
-- Secret orders: after the drawing, each phone shows two wishes, such as "Animals with fur". A buyer who names a painting is paid $800 for the first wish, $500 for the second, and $200 for anything else. A filled wish is crossed off, and every round brings new ones. The wrong title pays nothing, and the wish stays open. Anyone else's right title pays $50.
-- Bids: the only limit is your own money. A wish pays a fixed amount, so there is a sensible place to stop. The old rule paid double the price, and that turned every sale into a race to $1,000.
-- The eight wishes, and which ideas fit them, are in `lib/lots.js`. Every idea must fit at least two. A small child's drawing fits all of them. The amounts are at the top of `lib/game.js`.
-- The phone never says whether a painting fits a wish, because that would be a hint about the title. The TV shows it after the answer.
-- Order of sale: paintings sold late in a round fetch less, because many wishes are filled by then. In the second round, the artists who came late go early.
+- Hearts: the score is the average, to the nearest half heart. A drawing that nobody votes on scores three. You can change your hearts until the bidding starts. The TV and the phones show only the average, never who gave what.
+- A small child's drawing can be added from a phone before the show starts. The guest who helps with it cannot vote, bid or guess on it.
+- Pay: the hearts pay the buyer even when the title is wrong. The amounts are at the top of `lib/game.js`.
+- Bids: the only limit is your own money. The pay never depends on the price, so there is a sensible place to stop.
+- Older rules: first the museum paid double the price, and every sale became a race to $1,000. Then each guest had two secret wishes with different prices, and that was confusing. Hearts are one rule, the same for everybody.
+- Order of sale: in the second round, the artists who came late go early.
 - Rounds: two for six guests or more. With four or five, three rounds is best, and the start screen says so.
 - Music: `public/band.js` plays seven old carols in five styles, and makes up the solos. There are sets for the start screen, for drawing and for the end. Speech lowers it.
 - Mute: click the button at the bottom right of the TV page, or use "Host controls" on the first guest's phone. The captions carry on.
@@ -169,6 +186,12 @@ This game was built with Claude Code, in one long conversation. These are the pr
 47. include screen shots in readme for the public copy
 48. can we include the spoken voice in the shared version
 49. what license can we use for the whole repo
+
+### December 28: simpler again, after another real game
+
+50. the new game play was less fun, more confusing. review the last games
+
+The review led to the hearts, and the answer to "want me to build it?" was "yes".
 
 ## License
 

@@ -52,6 +52,7 @@ function noise(at, dur, vol, freq, q = 1) {
 export const fx = {
   gavel() { const t = ctx.currentTime; for (const d of [0, 0.22]) { noise(t + d, 0.09, 2.2, 900); tone(190, t + d, 0.13, 0.7, 'sine'); tone(410, t + d, 0.06, 0.3); } },
   bid() { const t = ctx.currentTime; tone(880, t, 0.5, 0.25); tone(1318, t + 0.07, 0.6, 0.22); },
+  heart(n = 0) { const t = ctx.currentTime, f = [523, 587, 659, 784, 1047][n] ?? 1047; tone(f, t, 0.5, 0.26); tone(f * 1.5, t + 0.05, 0.5, 0.14); },
   tick() { tone(1200, ctx.currentTime, 0.05, 0.12, 'square'); },
   coins() { const t = ctx.currentTime; for (let i = 0; i < 9; i++) { tone(1568 + 200 * (i % 3), t + i * 0.07, 0.18, 0.1); tone(2637, t + i * 0.07, 0.1, 0.05); } },
   wake() { const t = ctx.currentTime; [330, 440, 587, 880].forEach((f, i) => tone(f, t + i * 0.05, 0.16, 0.16, 'square')); },

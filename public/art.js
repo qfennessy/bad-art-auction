@@ -15,8 +15,8 @@ export function logo() {
   return h('h1', { class: 'logo' }, h('span', {}, 'The '), svg('0 0 250 146', `<g>${lines}</g><g class="rub">${lines}</g>`, { role: 'img', 'aria-label': 'Bad' }), h('span', {}, ' Art Auction'));
 }
 
-// The name of the game, with a ribbon that says which game this is.
-export const title = () => h('div', { class: 'title' }, logo(), h('p', { class: 'ribbon' }, sign('secret'), h('span', {}, 'Secret Orders')));
+// The name of the game, with a ribbon that says which rules are in play.
+export const title = () => h('div', { class: 'title' }, logo(), h('p', { class: 'ribbon' }, sign('love'), h('span', {}, 'Win Their Hearts')));
 
 const COLORS = ['#d7263d', '#2a78d6', '#c77700', '#1f9254', '#8e44ad', '#d9541e', '#0f8a94', '#d23f7f', '#7a5230', '#4f5fd0', '#5d8a00', '#a3158a', '#00708a', '#a8640a', '#96202a', '#51697a'];
 export const paddleColor = (no) => COLORS[(no - 1) % COLORS.length];
@@ -71,25 +71,16 @@ const SIGNS = {
   bid: '<g transform="translate(-2 14) rotate(-12 30 60) scale(.6)"><path d="M43 88h14l3 46a10 6 0 0 1-20 0z" fill="#b98146"/><circle cx="50" cy="50" r="46" fill="#f8f3e6"/><circle cx="50" cy="50" r="39" fill="#2a78d6"/></g><g transform="translate(40 8) rotate(10 30 60) scale(.6)"><path d="M43 88h14l3 46a10 6 0 0 1-20 0z" fill="#b98146"/><circle cx="50" cy="50" r="46" fill="#f8f3e6"/><circle cx="50" cy="50" r="39" fill="#d7263d"/><text x="50" y="70" text-anchor="middle" font-size="58" font-weight="800" fill="#fff" font-family="Avenir Next,system-ui">$</text></g>',
   name: '<path d="M8 30L58 12L94 48L50 92L8 72Z" fill="#f8f3e6" stroke="#8a5f1c" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="42" r="6" fill="#2c1a50"/><text x="56" y="70" text-anchor="middle" font-size="50" font-weight="700" fill="#a3283c" font-family="Iowan Old Style,Georgia,serif">?</text>',
   tv: '<path d="M34 6L50 22L68 4" fill="none" stroke="#e0b050" stroke-width="5" stroke-linecap="round"/><rect x="6" y="20" width="88" height="62" rx="10" fill="#7a4f22" stroke="#e0b050" stroke-width="4"/><rect x="15" y="29" width="70" height="44" rx="5" fill="#fff3cf"/><g class="look"><ellipse cx="38" cy="51" rx="9" ry="12" fill="#fff" stroke="#23201a" stroke-width="3"/><ellipse cx="62" cy="51" rx="9" ry="12" fill="#fff" stroke="#23201a" stroke-width="3"/><circle cx="40" cy="47" r="4.5" fill="#23201a"/><circle cx="64" cy="47" r="4.5" fill="#23201a"/></g><path d="M26 82v10M74 82v10" stroke="#e0b050" stroke-width="5" stroke-linecap="round"/>',
+  love: '<path d="M50 90C20 66 6 50 6 31C6 16 16 7 28 7C38 7 46 12 50 21C54 12 62 7 72 7C84 7 94 16 94 31C94 50 80 66 50 90Z" fill="#e0344c" stroke="#fff" stroke-width="5"/><path d="M20 31C20 24 24 20 30 20" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/>',
   secret: '<circle cx="50" cy="50" r="40" fill="#f6c8a4"/><path d="M4 36C30 26 44 34 50 40C56 34 70 26 96 36C96 62 76 68 62 60C56 56 44 56 38 60C24 68 4 62 4 36Z" fill="#5a2a92" stroke="#e0b050" stroke-width="4"/><ellipse cx="30" cy="47" rx="9" ry="6" fill="#fff"/><ellipse cx="70" cy="47" rx="9" ry="6" fill="#fff"/><circle cx="33" cy="47" r="4" fill="#23201a"/><circle cx="73" cy="47" r="4" fill="#23201a"/><path d="M40 74Q50 80 60 74" fill="none" stroke="#6b1f22" stroke-width="4" stroke-linecap="round"/>',
   money: '<path d="M34 22L28 6L42 12L50 4L58 12L72 6L66 22Z" fill="#e9c06a"/><path d="M34 26C6 48 4 94 28 94H72C96 94 94 48 66 26Z" fill="#c98a2b"/><rect x="30" y="20" width="40" height="9" rx="4" fill="#a3283c"/><text x="50" y="78" text-anchor="middle" font-size="46" font-weight="800" fill="#fff3cf" font-family="Avenir Next,system-ui">$</text>',
   crown: '<path d="M10 80L4 28L30 50L50 12L70 50L96 28L90 80Z" fill="#f2c14a" stroke="#a8741a" stroke-width="4" stroke-linejoin="round"/><rect x="10" y="76" width="80" height="14" rx="4" fill="#d79a2b"/><circle cx="50" cy="64" r="7" fill="#c62b35"/><circle cx="28" cy="68" r="5" fill="#2f6fc4"/><circle cx="72" cy="68" r="5" fill="#2e8b57"/>',
   gavel: '<rect x="14" y="78" width="60" height="13" rx="5" fill="#7a4f22"/><g transform="rotate(-32 50 45)"><rect x="46" y="38" width="54" height="9" rx="4" fill="#a86c34"/><rect x="16" y="18" width="34" height="50" rx="7" fill="#b98146"/><rect x="16" y="26" width="34" height="6" fill="#e0b050"/><rect x="16" y="54" width="34" height="6" fill="#e0b050"/></g>',
 };
-// A round badge for each of the eight wishes, so a wish can be told at a glance.
-const line = 'fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"', WISH = {
-  'Animals with fur': ['#a8612a', '<ellipse cx="20" cy="26" rx="7" ry="5.5" fill="#fff"/><ellipse cx="10.5" cy="19" rx="2.8" ry="3.8" fill="#fff"/><ellipse cx="16.5" cy="13.5" rx="2.8" ry="4" fill="#fff"/><ellipse cx="23.5" cy="13.5" rx="2.8" ry="4" fill="#fff"/><ellipse cx="29.5" cy="19" rx="2.8" ry="3.8" fill="#fff"/>'],
-  'Animals without fur': ['#1b7f9e', '<path d="M7 20Q16 9 26 18L33 12V28L26 22Q16 31 7 20Z" fill="#fff"/><circle cx="14" cy="18.5" r="1.8" fill="#1b7f9e"/>'],
-  'People and characters': ['#c2417c', '<circle cx="20" cy="14" r="6" fill="#fff"/><path d="M8.5 31C9 19 31 19 31.500 31Z" fill="#fff"/>'],
-  'Food and drink': ['#cf7a10', '<path d="M11 21H29L26 33H14Z" fill="#fff"/><path d="M9 20C8 14 13 13 14 12C15 7 25 7 26 12C27 13 32 14 31 20Z" fill="#fff"/><path d="M17 23l1 8M23 23l-1 8" stroke="#cf7a10" stroke-width="1.6"/>'],
-  'Dressed up': ['#23201a', '<path d="M18 20L7 12V28ZM22 20L33 12V28Z" fill="#fff"/><rect x="16.500" y="15.500" width="7" height="9" rx="2" fill="#fff"/>'],
-  'On the move': ['#c62b35', '<path d="M6 25V20L11 18L15 12H25L29 18L34 20V25Z" fill="#fff"/><circle cx="13" cy="26" r="4" fill="#fff" stroke="#c62b35" stroke-width="2"/><circle cx="27" cy="26" r="4" fill="#fff" stroke="#c62b35" stroke-width="2"/>'],
-  'Christmas and winter': ['#2a6fc4', `<path d="M20 7V33M8.700 13.500L31.300 26.500M8.700 26.500L31.300 13.500M16.500 9L20 12.500L23.500 9M16.500 31L20 27.500L23.500 31" ${line}/>`],
-  'Around the house': ['#1f8a50', '<path d="M6 20L20 8L34 20H30V32H10V20Z" fill="#fff"/><rect x="17" y="23" width="6" height="9" fill="#1f8a50"/>'],
-};
-export const wishIcon = (name) => { const [c, d] = WISH[name] ?? ['#7a6a4a', `<path d="M14.500 15.500C14.500 8 26 8 25.500 15.500C25 20 20 19.500 20 24.500M20 30V30.200" ${line}/>`]; return svg('0 0 40 40', `<circle cx="20" cy="20" r="19" fill="${c}" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>${d}`, { class: 'wi' }); };
-// A sealed letter. The seal breaks, the flap opens, and what is inside comes out.
-export const letter = () => svg('0 0 300 200', '<rect x="4" y="4" width="292" height="192" rx="10" fill="#f3e6c8" stroke="#b9822a" stroke-width="4"/><path d="M6 192L118 92M294 192L182 92" stroke="#c9ad72" stroke-width="4"/><path class="flap" d="M6 10Q6 6 12 6H288Q294 6 294 10L158 116Q150 122 142 116Z" fill="#fbf1d9" stroke="#b9822a" stroke-width="4" stroke-linejoin="round"/><g class="seal"><path d="M150 78C164 70 178 82 176 94C190 102 184 120 172 122C170 138 150 140 144 130C130 134 116 122 122 110C112 98 124 82 136 86C140 78 146 76 150 78Z" fill="#c62b35" stroke="#8f1a24" stroke-width="3"/><path d="M128 100C137 96 145 99 150 102C155 99 163 96 172 100C172 112 161 115 156 110C153 108 147 108 144 110C139 115 128 112 128 100Z" fill="#8f1a24"/></g>', { class: 'letter' });
+// One to five hearts. `n` can end in a half.
+const HEART = 'M20 35C8 25 1 19 1 11C1 5 5 1 10.500 1C14.500 1 18 3 20 7C22 3 25.500 1 29.500 1C35 1 39 5 39 11C39 19 32 25 20 35Z', HALF = 'M20 35C8 25 1 19 1 11C1 5 5 1 10.500 1C14.500 1 18 3 20 7Z';
+export const heart = (fill = 1) => svg('-1.5 -1 43 38', `<path class="hole" d="${HEART}"/>${fill ? `<path class="red" d="${fill < 1 ? HALF : HEART}"/><path d="M7 11C7 8 9 6.500 11.500 6.500" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>` : ''}`, { class: 'heart' });
+export const hearts = (n, cls = '') => h('span', { class: `hearts ${cls}`, role: 'img', 'aria-label': `${n} of 5 hearts` }, [0, 1, 2, 3, 4].map((i) => heart(Math.max(0, Math.min(1, n - i)))));
 export const sign = (name, cls = '') => svg('0 0 100 100', SIGNS[name], { class: `sign ${cls}` });
 
 // The example used to explain the rules: a cat in a top hat, drawn about as well as a guest would.

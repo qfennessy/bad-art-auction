@@ -1,6 +1,6 @@
 import { api, $, h, money, store, picture, stayAwake } from './common.js';
 import * as S from './sound.js';
-import { title, paddle, lights, auctioneer, sign, wishIcon, letter, EXAMPLE } from './art.js';
+import { title, paddle, lights, auctioneer, sign, heart, hearts, EXAMPLE } from './art.js';
 import { burst, snow } from './fx.js';
 import { wake } from './alive.js';
 import * as eggs from './eggs.js';
@@ -45,7 +45,7 @@ async function setLook(to, why = '') {
   }
   gal?.sleep(look !== '3d'); document.body.classList.toggle('g3', look === '3d');
   if (why) { saying = note.textContent = why; note.hidden = false; setTimeout(() => { saying = ''; note.hidden = true; }, 5000); }
-  if (deep() && v) { hangPast(); if (v.lot) gal.at(v.lot.i, art.strokes, v.lot.n, ['show', 'bid'].includes(v.phase) ? undefined : v.lot.price); else gal.go(v.phase === 'standings' ? 'wall' : v.past?.length ? 'roam' : 'lobby', (v.past?.length || 1) - 1); }
+  if (deep() && v) { hangPast(); if (v.lot) gal.at(v.lot.i, art.strokes, v.lot.n, ['show', 'love', 'bid'].includes(v.phase) ? undefined : v.lot.price); else gal.go(v.phase === 'standings' ? 'wall' : v.past?.length ? 'roam' : 'lobby', (v.past?.length || 1) - 1); }
   live?.();
 }
 const flipLook = () => { const to = look === '3d' ? 'flat' : '3d'; store.set('look', to); return setLook(to); };
@@ -155,7 +155,7 @@ const board = () => { const p = [...v.players].sort((a, b) => b.cash - a.cash); 
 // The B key shows everybody's money for a while. Never between a sale and the answer, when the totals would show who the artist is.
 function flipBoard() {
   const old = document.querySelector('#money'); if (old) { old.remove(); return; }
-  if (!v || !v.players.length || ['lobby', 'sold', 'guess', 'reveal', 'standings', 'finale'].includes(v.phase)) return;
+  if (!v || !v.players.length || ['lobby', 'sold', 'guess', 'reveal', 'hearts', 'standings', 'finale'].includes(v.phase)) return;
   const at = v.step, t0 = Date.now(), box = h('div', { id: 'money' }, h('h2', {}, 'The money right now'), board()); document.body.append(box);
   const t = setInterval(() => { if (!box.isConnected || v?.step !== at || Date.now() - t0 > 10000) { clearInterval(t); box.remove(); } }, 100);
 }
@@ -201,7 +201,7 @@ const scenes = {
           h('div', { class: 'row' }, go, h('button', { class: 'quiet', onclick: () => line('check', () => v.phase === 'lobby') }, 'Sound check'), h('button', { class: 'quiet', onclick: () => send('practice').catch((e) => { msg.textContent = e.message; }) }, 'Practice alone'), ruler, tuner, teaser, talker, viewer, msg)))));
     paints.push(() => { tuner.textContent = `Music ${tunes ? 'on' : 'off'}`; tuner.setAttribute('aria-pressed', tunes); ruler.textContent = `Rules ${v.rules ? 'on' : 'off'}`; ruler.setAttribute('aria-pressed', v.rules); teaser.textContent = `Teasing ${v.teasing ? 'on' : 'off'}`; teaser.setAttribute('aria-pressed', v.teasing); talker.textContent = `Talking art ${v.talking ? 'on' : 'off'}`; talker.setAttribute('aria-pressed', v.talking); viewer.textContent = `3D gallery ${look === '3d' ? 'on' : 'off'}`; viewer.setAttribute('aria-pressed', look === '3d'); });
     // While people arrive, the auctioneer's caption walks through the rules without the voice.
-    const hints = ['New game! Tonight, everybody has a secret order. Being first to $1,000 does not win.', 'Tonight: draw something badly, then sell it to your family.', '1. Your phone offers three silly ideas. Pick one and draw it.', '2. Every drawing is auctioned. If yours is sold, you keep the money.', '3. Your secret order says what the museum will pay you for. Buy it for less.', '4. The buyer names the drawing. The right title gets paid.', 'Most money at the end wins. A full demonstration comes first.'];
+    const hints = ['Tonight: draw something badly, then sell it to your family.', '1. Your phone offers three silly ideas. Pick one and draw it.', '2. Everybody secretly gives each drawing one to five hearts.', '3. Bid on the drawings the family will love. Every heart pays the buyer $200.', '4. If your own drawing is sold, you keep the money.', 'Most money at the end wins. A full demonstration comes first.'];
     (async () => { for (let i = 0; ok(); i++) { if (!S.speaking()) say(hints[i % hints.length]); await wait(5500); } })();
     live = () => {
       if (!ok()) return; paints.forEach((f) => f());
@@ -222,24 +222,23 @@ const scenes = {
     const step = (n, icon, title) => h('div', { class: 'step' }, h('b', {}, n), sign(icon), h('h2', {}, title));
     const cat = (ms = 0) => picture(EXAMPLE.strokes, ms, ms ? 6200 : 0);
     const FROSTY = { no: 4, name: 'Frosty' }, RUDOLPH = { no: 1, name: 'Rudolph' }, ELF = { no: 2, name: 'Elf' };
-    const order = (done) => h('div', { class: 'order' }, h('b', {}, 'Your secret order'), h('p', { class: done ? 'cross' : 'hit' }, wishIcon('Animals with fur'), 'Animals with fur', h('i', {}, '$800')), h('p', {}, wishIcon('Food and drink'), 'Food and drink', h('i', {}, '$500')), h('p', { class: 'rest' }, 'Anything else', h('i', {}, '$200')));
     const bidRow = (n, p, amount) => at(n, h('div', { class: 'bidrow' }, paddle(p.no), h('span', {}, p.name), h('b', {}, money(amount))), 'rise');
     const slides = [
       () => [h('div', { class: 'center' }, title(), at(0.36, h('h2', { class: 'goal' }, 'Finish with the most money')), at(0.6, h('p', { class: 'purse' }, sign('money'), 'Everyone starts with $1,000')),
-        h('div', { class: 'trio' }, at(0.76, h('div', {}, sign('draw'), '1. Draw')), at(0.82, h('div', {}, sign('secret'), '2. Secret order')), at(0.88, h('div', {}, sign('bid'), '3. Bid')), at(0.94, h('div', {}, sign('name'), '4. Name it'))))],
+        h('div', { class: 'trio' }, at(0.76, h('div', {}, sign('draw'), '1. Draw')), at(0.82, h('div', {}, sign('love'), '2. Hearts')), at(0.88, h('div', {}, sign('bid'), '3. Bid')), at(0.94, h('div', {}, sign('name'), '4. Name it'))))],
       () => [h('div', { class: 'demo' }, h('div', { class: 'phone' }, h('small', {}, 'Pick one to draw'), h('div', { class: 'offers' }, ['Pig on stilts', EXAMPLE.title, 'Clock with feet'].map((t) => at(0.12, h('span', { class: t === EXAMPLE.title ? 'mine' : '' }, t)))), h('div', { class: 'paper' }, cat(6000))),
         h('div', { class: 'side' }, step(1, 'draw', 'Pick an idea and draw it'), at(0.3, h('p', { class: 'fact' }, `You get ${v.drawSecs} seconds.`)), at(0.52, h('p', { class: 'fact' }, 'No letters. No numbers.')), at(0.62, h('p', { class: 'fact' }, 'Don\'t tell anyone what it is.')), at(0.74, h('p', { class: 'fact soft' }, 'Can\'t draw? Perfect. Your phone has stickers to help.'))))],
-      () => [h('div', { class: 'demo' }, h('div', { class: 'phone wish' }, h('small', {}, 'On Rudolph\'s phone'), at(0.1, order())), h('div', { class: 'side' }, step(2, 'secret', 'Get your secret order'), at(0.12, h('p', { class: 'fact' }, 'Two wishes. The museum pays you for them.')), at(0.62, h('p', { class: 'fact' }, 'Anything else pays only $200.')), at(0.72, h('p', { class: 'fact' }, 'Each wish pays once.')), at(0.84, h('p', { class: 'fact soft' }, 'Don\'t tell anyone what is on your list.'))))],
-      () => [h('div', { class: 'lot demo' }, framed(cat(), 'Example'), h('div', { class: 'side' }, step(3, 'bid', 'Bid if it is on your list'), at(0.24, h('p', { class: 'fact soft' }, 'A cat has fur: worth $800 to Rudolph')), h('div', { class: 'bidrows' }, bidRow(0.3, ELF, 350), bidRow(0.37, RUDOLPH, 400), bidRow(0.42, ELF, 450), bidRow(0.48, RUDOLPH, 500)),
-        at(0.62, h('p', { class: 'fact win' }, paddle(FROSTY.no), 'Frosty drew it, so Frosty gets the $500.')))), sound(0.3, S.fx.bid), sound(0.37, S.fx.bid), sound(0.42, S.fx.bid), sound(0.48, S.fx.bid), sound(0.54, bang), sound(0.64, S.fx.coins)],
-      () => [h('div', { class: 'lot demo' }, framed(cat(), 'Sold for $500'), h('div', { class: 'side' }, step(4, 'name', 'Name what you bought'), h('div', { class: 'opts' }, EXAMPLE.options.map((o, i) => { const e = h('div', { class: o === EXAMPLE.title ? 'answer' : 'other' }, h('b', {}, 'ABCD'[i]), o); return e; })),
-        at(0.6, h('p', { class: 'fact win' }, paddle(RUDOLPH.no), 'Paid $500, gets $800. Rudolph is $300 ahead!')), at(0.88, h('p', { class: 'fact soft' }, '"Animals with fur" is crossed off his list.')))), sound(0.45, () => { S.fx.right(); burst({ x: 0.75, y: 0.5, n: 70 }); }), sound(0.62, S.fx.coins)],
+      () => [h('div', { class: 'lot demo' }, framed(cat(), 'Example'), h('div', { class: 'side' }, step(2, 'love', 'Give it hearts'), at(0.12, h('p', { class: 'fact' }, 'One to five, on your phone, in secret.')), at(0.42, h('p', { class: 'fact soft' }, 'Did it make you smile? Be generous.')), at(0.56, h('p', { class: 'fact' }, 'The average is its score:')), at(0.6, hearts(4, 'big')), at(0.74, h('p', { class: 'fact win' }, 'Every heart pays the buyer $200.')))), sound(0.6, S.fx.bid), sound(0.76, S.fx.coins)],
+      () => [h('div', { class: 'lot demo' }, framed(cat(), 'Example'), h('div', { class: 'side' }, step(3, 'bid', 'Buy what they will love'), at(0.24, h('p', { class: 'fact soft' }, 'How many hearts did everybody else give?')), h('div', { class: 'bidrows' }, bidRow(0.4, ELF, 350), bidRow(0.48, RUDOLPH, 400), bidRow(0.55, ELF, 450), bidRow(0.62, RUDOLPH, 500)),
+        at(0.8, h('p', { class: 'fact win' }, paddle(FROSTY.no), 'Frosty drew it, so Frosty gets the $500.')))), sound(0.4, S.fx.bid), sound(0.48, S.fx.bid), sound(0.55, S.fx.bid), sound(0.62, S.fx.bid), sound(0.7, bang), sound(0.82, S.fx.coins)],
+      () => [h('div', { class: 'lot demo' }, framed(cat(), 'Sold for $500'), h('div', { class: 'side' }, step(4, 'name', 'Name it, then count'), h('div', { class: 'opts' }, EXAMPLE.options.map((o, i) => h('div', { class: o === EXAMPLE.title ? 'answer' : 'other' }, h('b', {}, 'ABCD'[i]), o))),
+        at(0.5, h('p', { class: 'fact' }, 'The right title: $200')), at(0.66, h('p', { class: 'fact' }, hearts(4), ' $800')), at(0.84, h('p', { class: 'fact win' }, paddle(RUDOLPH.no), 'Paid $500, gets $1,000. Rudolph is $500 ahead!')))), sound(0.42, () => { S.fx.right(); burst({ x: 0.75, y: 0.5, n: 70 }); }), sound(0.66, S.fx.bid), sound(0.86, S.fx.coins)],
       () => [h('div', { class: 'ways' }, h('h2', {}, 'Three ways to get rich'), h('div', {}, at(0.18, h('div', { class: 'way' }, sign('draw'), h('h3', {}, 'Sell your drawing'), h('p', {}, 'You keep the whole price.')), 'rise'),
-        at(0.36, h('div', { class: 'way' }, sign('bid'), h('h3', {}, 'Buy what is on your list'), h('p', {}, 'Pay less than it is worth to you, and name it right.')), 'rise'),
-        at(0.7, h('div', { class: 'way' }, sign('name'), h('h3', {}, 'Guess the others'), h('p', {}, 'Every right title pays $50.')), 'rise'))), sound(0.18, S.fx.bid), sound(0.36, S.fx.bid), sound(0.7, S.fx.bid)],
+        at(0.4, h('div', { class: 'way' }, sign('love'), h('h3', {}, 'Buy what they love'), h('p', {}, 'Pay less than its hearts are worth.')), 'rise'),
+        at(0.72, h('div', { class: 'way' }, sign('name'), h('h3', {}, 'Name the others'), h('p', {}, 'Every right title pays $50.')), 'rise'))), sound(0.18, S.fx.bid), sound(0.4, S.fx.bid), sound(0.72, S.fx.bid)],
     ];
     const tell = (n) => send('slide', { step: v.step, n }).catch(() => {});
-    const keys = ['intro1', 'intro2', 'wish', 'intro3', 'intro4', 'intro5'];
+    const keys = ['intro1', 'intro2', 'introh', 'intro3', 'intro4', 'intro5'];
     for (let i = 0; i < slides.length && ok(); i++) {
       const secs = (await S.clip(keys[i]).catch(() => null))?.duration ?? 11; if (!ok()) return;
       const [el, ...sounds] = slides[i](); el.style.setProperty('--t', secs + 's'); put(el); tell(i); sounds.forEach((f) => f(secs));
@@ -279,28 +278,28 @@ const scenes = {
     while (ok() && secs() > 0 && !all()) await wait(100);
     if (!ok()) return; S.music(false); bang(); await line(pick(all() && secs() > 3 ? 'early' : 'pencils'), ok); if (ok()) next(ok);
   },
-  // Everybody reads their secret order. The TV never shows what is on it.
-  async orders(ok) {
-    live = null; S.fx.whoosh(); const t0 = Date.now(), later = v.round > 1;
-    put(h('div', { class: 'center wishes' }, letter(), h('h1', {}, later ? 'New secret orders' : 'Secret orders'), h('h2', { class: 'goal' }, 'Look at your phone. Show nobody.'),
-      h('div', { class: 'pays' }, [['First wish', 800], ['Second wish', 500], ['Anything else', 200]].map(([t, n]) => h('div', {}, h('span', {}, t), h('b', {}, money(n))))), h('p', { class: 'fact' }, 'Each wish pays once. Pay less than that, and you gain.')));
-    await line(pick(later && Math.random() < 0.7 ? 'fresh' : 'list'), ok);
-    while (ok() && (Date.now() - t0 < (later ? 10000 : 13000) || v.paused)) await wait(200);
-    if (ok()) next(ok);
-  },
   async show(ok) {
     live = null; S.music(false); say('');
     const f = await work(5200, true); if (!ok()) return; S.fx.whoosh();
-    put(h('div', { class: 'lot' }, f, h('div', { class: 'side fade' }, lotno(), h('h2', {}, 'Title unknown'), h('p', { style: 'color:var(--dim)' }, 'By an artist in this very room'), tip('Look closely. Would you know what this is?'))));
+    put(h('div', { class: 'lot' }, f, h('div', { class: 'side fade' }, lotno(), h('h2', {}, 'Title unknown'), h('p', { style: 'color:var(--dim)' }, 'By an artist in this very room'), tip('Does it make you smile? Give it hearts on your phone.'))));
     const painted = deep() ? gal.show(v.lot.i, art.strokes, v.lot.n) : null;
     await wait(2600); if (!ok()) return; await line(art.strokes.length ? v.lot.patter : pick('blank'), ok); if (painted) await Promise.race([painted, wait(6000)]); await chat(f, art.strokes.length ? 'plea' : 'blank', ok);
     if (ok() && v.lot.voice) { if (firstLot()) await line('talks1', ok); else if (Math.random() < 0.35) await line(pick('hush'), ok); }
-    await line(pick('open'), ok); if (ok()) next(ok);
+    if (ok()) next(ok);
+  },
+  // Everybody gives the painting one to five hearts. Many have done it already, while the painting was talking.
+  async love(ok) {
+    const f = await work(); if (!ok()) return; const n = h('p', { class: 'lotno' }), b = bar(), row = hearts(0, 'big ask'), all = () => v.lot.voted >= v.lot.voters; let had = v.lot.voted;
+    put(h('div', { class: 'lot' }, f, h('div', { class: 'side' }, lotno(), h('h2', {}, 'How much do you like it?'), row, h('p', { class: 'fact' }, 'Give it hearts on your phone.'), b, n, tip('It is secret. Every heart in the average pays the buyer $200.'))));
+    if (deep()) gal.at(v.lot.i, art.strokes, v.lot.n); runBar(b, 15000, ok); live = () => { if (!ok()) return; n.textContent = `${v.lot.voted} of ${v.lot.voters} have voted`; if (v.lot.voted > had) { had = v.lot.voted; S.fx.bid(); } }; live();
+    const t0 = Date.now(); if (!all()) line(pick('vote'), ok); else say('The hearts are in!');
+    while (ok() && ((left() > 0 && !all()) || (S.speaking() && Date.now() - t0 < 7000))) await wait(120);
+    if (ok()) { await line(pick('open'), ok); if (ok()) next(ok); }
   },
   async bid(ok) {
     const f = await work(); if (!ok()) return;
     const price = h('p', { class: 'price' }, '$50'), who = h('p', { class: 'who' }, 'Who will start?'), b = bar(), trail = h('div', { class: 'trail' }), call = h('p', { class: 'call' });
-    put(h('div', { class: 'lot' }, f, h('div', { class: 'side' }, lotno(), price, who, b, call, trail, tip('Is it on your list? Then bid, but stop before it costs more than it pays.'))));
+    put(h('div', { class: 'lot' }, f, h('div', { class: 'side' }, lotno(), price, who, b, call, trail, tip('Will the family love it? Every heart pays the buyer $200.'))));
     if (deep()) gal.at(v.lot.i, art.strokes, v.lot.n); say('Bid on your phones!'); runBar(b, 24000, ok);
     let bids = 0, quiet = 0, called = 0, asked = false, cost = 0; const seen = []; // `seen` lists who made the last few bids
     live = () => {
@@ -329,7 +328,7 @@ const scenes = {
       const c = liveClip('sold'); await wait(350); await line(pick('sold'), ok); const b = await c; if (!ok()) return;
       say(v.lot.call ?? `To ${got}, for ${v.lot.price} dollars!`); if (b) await S.play(b); else await wait(1600);
     } else await line(pick('pass'), ok);
-    if (ok() && got && v.lot.price >= 750 && !shredded) { // almost as much as any wish pays
+    if (ok() && got && v.lot.price >= 750 && !shredded) {
       shredded = true; S.fx.wrong(); mood('sad'); const fix = eggs.shred(f); if (deep()) gal.shred(true);
       await wait(900); await line('shred1', ok); await wait(1200); fix(); gal?.shred(false); mood(); if (ok()) { S.fx.wake(); await line('shred2', ok); }
     }
@@ -340,7 +339,7 @@ const scenes = {
   async guess(ok) {
     reveal = liveClip('reveal');
     const f = await work(); if (!ok()) return; const b = bar(), n = h('p', { class: 'lotno' });
-    put(h('div', { class: 'lot ask' }, f, h('div', { class: 'side' }, h('h2', {}, v.lot.high ? `${v.lot.high}, what did you buy?` : 'What is it?'), h('div', { class: 'opts' }, v.lot.options.map((o, i) => h('div', {}, h('b', {}, 'ABCD'[i]), o))), b, n, tip(v.lot.high ? 'The museum pays the buyer only for the right title. Everyone else can win $50.' : 'Nobody bought it, but the right title still pays $50.'))));
+    put(h('div', { class: 'lot ask' }, f, h('div', { class: 'side' }, h('h2', {}, v.lot.high ? `${v.lot.high}, what did you buy?` : 'What is it?'), h('div', { class: 'opts' }, v.lot.options.map((o, i) => h('div', {}, h('b', {}, 'ABCD'[i]), o))), b, n, tip(v.lot.high ? 'The right title pays the buyer $200, and everybody else $50.' : 'Nobody bought it, but the right title still pays $50.'))));
     hold(); runBar(b, 22000, ok); live = () => { if (ok()) n.textContent = `${v.lot.guessed} of ${v.lot.guessers} have guessed`; }; live();
     if (v.lot.high) await line(pick('guess'), ok); if (ok()) say('Choose the title on your phone.');
     const all = () => v.lot.guessed >= v.lot.guessers;
@@ -356,16 +355,28 @@ const scenes = {
     const maker = v.players.find((p) => p.name === v.lot.artist); if (maker) a.prepend(paddle(maker.no));
     const showIt = (e) => { if (ok()) { e.classList.remove('hide'); e.classList.add('fade'); } }, d = c ? c.duration * 1000 : 5000;
     say(`${v.lot.unveil ?? 'This work is called'}...`); setTimeout(() => { showIt(t); if (ok()) burst({ x: 0.75, y: 0.4, n: 50, power: 0.7 }); }, d * 0.3); setTimeout(() => { showIt(a); if (ok()) say(`${v.lot.title}, by ${v.lot.artist}.`); }, d * 0.82);
-    if (c) await S.play(c); else await wait(d); await wait(700); if (ok()) next(ok);
+    if (c) await S.play(c); else await wait(d); await wait(500);
+    if (ok() && v.lot.high) { if (!v.lot.buyerRight) { S.fx.wrong(); mood('sad'); await line(pick('wrong'), ok); } else if (Math.random() < 0.3) await line(pick('right'), ok); }
+    if (ok()) next(ok);
+  },
+  // The hearts are counted out loud, one at a time, while the money climbs.
+  async hearts(ok) {
+    live = null; const f = await work(); if (!ok()) return; const L = v.lot, row = hearts(0, 'big'), sum = h('p', { class: 'price' }, '$0');
+    put(h('div', { class: 'lot' }, f, h('div', { class: 'side fade' }, h('h2', {}, 'How much did you love it?'), row, sum, tip('The average of everybody\'s hearts. Each one pays $200.')))); hold(); say('Count the hearts!'); mood('keen'); S.fx.roll(1); await wait(1100);
+    for (let n = 0; n < L.score && ok(); n++) { const now = Math.min(n + 1, L.score); row.children[n].replaceWith(heart(now - n)); again(row.children[n], 'beat'); sum.textContent = money(now * 200); again(sum, 'pop'); S.fx.heart(n); await wait(560 + 130 * n); }
+    if (!ok()) return; if (L.score >= 3.5) { S.fx.clap(1.4); burst({ x: 0.72, y: 0.45, n: L.score * 22 }); } await wait(350);
+    await line(pick(L.score >= 4.5 ? 'adored' : L.score >= 3.5 ? 'liked' : L.score >= 2.5 ? 'mild' : 'chilly'), ok); await wait(300); if (ok()) next(ok);
   },
   async result(ok) {
-    live = null; const f = await work(); if (!ok()) return; const L = v.lot, side = L.wins.filter((w) => w.name !== L.high);
+    live = null; const f = await work(); if (!ok()) return; const L = v.lot, side = L.wins.filter((w) => w.name !== L.high), sum = (a, n, x = '') => h('p', { class: x }, h('span', {}, a), h('b', {}, `${n < 0 ? '-' : '+'}${money(Math.abs(n))}`));
     put(h('div', { class: 'lot told' }, f, h('div', { class: 'side fade' }, h('div', {}, h('h2', {}, L.title), h('p', { style: 'color:var(--dim)' }, `by ${L.artist}`)),
-      L.high && h('p', { class: `who verdict ${L.gain > 0 ? 'yes' : L.gain < 0 ? 'no' : ''}` }, paddle(noOf(L.high)), h('span', {}, !L.buyerRight ? `${L.high} got it wrong and loses ${money(L.price)}` : L.gain > 0 ? `${L.high} named it and gains ${money(L.gain)}!` : L.gain ? `${L.high} named it, but loses ${money(-L.gain)}` : `${L.high} named it and breaks even`)),
-      L.buyerRight && h('p', { class: 'deal' }, h('b', {}, L.wish && wishIcon(L.wish), L.wish ? `Wish filled: ${L.wish}` : 'No wish filled'), `Paid ${money(L.price)}. The museum gives ${money(L.paid)}.`),
-      h('p', { class: 'labels' }, 'Fits: ', L.labels.map((t) => h('span', {}, wishIcon(t), t))),
-      side.length ? h('div', {}, h('p', {}, `${L.buyerRight ? 'Also right' : 'Guessed right'}, and ${side.length > 1 ? '$50 richer' : 'wins $50'}:`), h('div', { class: `crowd small ${side.length > 11 ? 'tiny' : ''}` }, side.map((w) => paddle(noOf(w.name))))) : h('p', {}, L.high ? 'Nobody else guessed it.' : 'Nobody guessed it.')))); hold(); if (deep()) { gal.label(L.i, L.title, `By ${L.artist}`, L.price); if (L.gain > 0) gal.cheer(L.i); }
-    if (L.high) { if (L.gain > 0) { S.fx.right(); burst({ x: 0.72, y: 0.4, n: 70, power: 1.2 }); burst({ x: 0.72, y: 0.4, n: 24, kind: 'coin', power: 1.2 }); mood('keen'); } else { S.fx.wrong(); mood('sad'); } await wait(L.gain > 0 ? 500 : 900); await line(pick(!L.buyerRight ? 'wrong' : L.gain < 0 ? 'over' : !L.gain ? 'even' : L.gain >= 350 && Math.random() < 0.6 ? 'steal' : 'right'), ok); } else await line(pick('house'), ok);
+      L.high ? h('p', { class: `who verdict ${L.gain > 0 ? 'yes' : L.gain < 0 ? 'no' : ''}` }, paddle(noOf(L.high)), h('span', {}, L.gain > 0 ? `${L.high} gains ${money(L.gain)}!` : L.gain ? `${L.high} loses ${money(-L.gain)}` : `${L.high} breaks even`)) : h('p', { class: 'who verdict' }, h('span', {}, `It was worth ${money(L.pay)}, and nobody bought it!`)),
+      L.high ? h('div', { class: 'sums' }, sum(hearts(L.score), L.pay), sum(L.buyerRight ? 'The right title' : 'The wrong title', L.buyerRight ? 200 : 0), sum(`${L.high} paid`, -L.price)) : hearts(L.score),
+      side.length ? h('div', {}, h('p', {}, `Named it, and ${side.length > 1 ? '$50 richer' : 'wins $50'}:`), h('div', { class: `crowd small ${side.length > 11 ? 'tiny' : ''}` }, side.map((w) => paddle(noOf(w.name))))) : h('p', {}, L.high ? 'Nobody else named it.' : 'Nobody named it.')))); hold(); if (deep()) { gal.label(L.i, L.title, `By ${L.artist}`, L.price); if (L.gain > 0) gal.cheer(L.i); }
+    if (L.high) {
+      if (L.gain > 0) { S.fx.right(); burst({ x: 0.72, y: 0.4, n: 70, power: 1.2 }); burst({ x: 0.72, y: 0.4, n: 24, kind: 'coin', power: 1.2 }); mood('keen'); } else if (L.gain) { S.fx.wrong(); mood('sad'); } await wait(L.gain > 0 ? 500 : 900);
+      if (!L.tease || Math.abs(L.gain) >= 350 || Math.random() < 0.3) await line(pick(L.gain < 0 ? 'over' : !L.gain ? 'even' : L.gain >= 350 && Math.random() < 0.6 ? 'steal' : 'gain'), ok); // one comment is enough when a joke is coming
+    } else await line(pick('house'), ok);
     if (ok() && L.tease) { // a joke about what just happened in the game
       const c = await Promise.race([joke ?? liveClip('tease'), wait(3000).then(() => null)]); joke = null; if (!ok()) return; await wait(350); if (!ok()) return;
       say(L.tease); mood('keen'); store.set('heard', [...(store.get('heard') ?? []).filter((x) => x !== L.teaseId), L.teaseId].slice(-400)); if (c) await S.play(c); else await wait(1500 + L.tease.length * 55);

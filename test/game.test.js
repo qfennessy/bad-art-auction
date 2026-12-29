@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../lib/game.js';
-import { LOTS, GUEST_LOT, WISHES } from '../lib/lots.js';
+import { LOTS, GUEST_LOT } from '../lib/lots.js';
 import { fillAt, STICKERS, bake } from '../public/pen.js';
 import { tidy, neaten } from '../public/neat.js';
 import { guide, GUIDES } from '../public/guides.js';
@@ -18,7 +18,7 @@ const show = (n = 4, opt = {}) => {
   if (opt.guest) G.setGuest(s, ps[0].id, 'Tiny');
   G.options(s, { rounds: opt.rounds ?? 1 }); G.start(s); G.advance(s, s.step, 0); return { s, ps };
 };
-const toBid = (s, now = 0) => { if (s.phase === 'draw') G.advance(s, s.step, now, true); if (s.phase === 'orders') G.advance(s, s.step, now); G.advance(s, s.step, now); assert.equal(s.phase, 'bid'); };
+const toBid = (s, now = 0) => { if (s.phase === 'draw') G.advance(s, s.step, now, true); if (s.phase === 'show') G.advance(s, s.step, now); G.advance(s, s.step, now, true); assert.equal(s.phase, 'bid'); };
 const bidder = (s, ps, not = []) => ps.find((p) => p.id !== G.lot(s).artist && p.id !== G.lot(s).insider && !not.includes(p));
 
 test('every phrase has three different decoys and patter that does not give the title away', () => {
@@ -43,7 +43,7 @@ test('each artist gets a different phrase, and phrases do not repeat between rou
 test('drawing waits for everyone or the clock', () => {
   const { s, ps } = show(3); const t = s.deadline;
   assert.equal(G.advance(s, s.step, t), false);
-  ps.forEach((p) => { G.choose(s, p.id, 0); G.drawingDone(s, p.id); }); assert.equal(G.advance(s, s.step, 1), true); assert.equal(s.phase, 'orders');
+  ps.forEach((p) => { G.choose(s, p.id, 0); G.drawingDone(s, p.id); }); assert.equal(G.advance(s, s.step, 1), true); assert.equal(s.phase, 'show');
 });
 test('a repeated advance does nothing', () => {
   const { s } = show(3); const step = s.step; assert.ok(G.advance(s, step, 1e9)); assert.equal(G.advance(s, step, 1e9), false);
@@ -59,14 +59,14 @@ test('bidding rules and the late-bid extension', () => {
   G.bid(s, y.id, 150, end - 100); assert.equal(s.deadline, end - 100 + 9000);
   assert.throws(() => G.bid(s, x.id, 200, s.deadline + 1), /Too late/);
 });
-test('money: buyer pays artist, the museum pays for the wish, others win 50', () => {
-  const { s, ps } = show(4); toBid(s); const l = G.lot(s), art = ps.find((p) => p.id === l.artist), x = bidder(s, ps), y = bidder(s, ps, [x]), z = bidder(s, ps, [x, y]); s.orders[x.id] = [{ w: LOTS[l.phrase].w[0], pay: 800, done: false }];
+test('money: buyer pays artist, the museum pays for the hearts and the title, others win 50', () => {
+  const { s, ps } = show(4); toBid(s); const l = G.lot(s), art = ps.find((p) => p.id === l.artist), x = bidder(s, ps), y = bidder(s, ps, [x]), z = bidder(s, ps, [x, y]); l.hearts = { [x.id]: 5, [y.id]: 3, [z.id]: 3 };
   G.bid(s, x.id, 300, 1); G.advance(s, s.step, 1e6);
   assert.equal(x.cash, 700); assert.equal(art.cash, 1300);
   G.advance(s, s.step, 1e6); const right = l.options.indexOf(LOTS[l.phrase].t);
   G.guess(s, x.id, right, 1e6); G.guess(s, y.id, right, 1e6); G.guess(s, z.id, (right + 1) % 4, 1e6);
   assert.throws(() => G.guess(s, art.id, 0, 1e6), /know this one/);
-  assert.ok(G.advance(s, s.step, 1e6)); assert.equal(x.cash, 1500); assert.equal(y.cash, 1050); assert.equal(z.cash, 1000);
+  assert.ok(G.advance(s, s.step, 1e6)); assert.equal(l.score, 3.5); assert.equal(x.cash, 700 + 700 + 200); assert.equal(l.gain, 600); assert.equal(y.cash, 1050); assert.equal(z.cash, 1000);
 });
 test('phones never see the answer, the artist or the phrase early', () => {
   const { s, ps } = show(4); const other = (l) => ps.find((p) => p.id !== l.artist);
@@ -147,10 +147,11 @@ test('teasing: only about the game, spread around, never repeated, and easy to t
     for (let i = 0; i < 3000 && s.phase !== 'finale'; i++) {
       const l = G.lot(s);
       if (s.phase === 'bid') for (let k = 0; k < 7; k++) { const p = ps[(i * 7 + k * 3 + g) % (k > 4 ? 4 : 11)], a = l.price + 50 * (1 + ((i + k) % 5)); try { G.bid(s, p.id, a, s.deadline - (k * 900 + 100)); } catch (e) { assert.ok(e instanceof G.GameError, e.message); } }
+      if (s.phase === 'love') for (const p of ps) if (p.id !== l.artist && p.id !== l.insider) G.love(s, p.id, 1 + (g % 5 ? (ps.indexOf(p) * 3 + i + g) % 5 : (i + g) % 5));
       if (s.phase === 'guess') for (const p of ps) if (p.id !== l.artist && p.id !== l.insider) G.guess(s, p.id, (ps.indexOf(p) * g + i) % 4, 1);
       G.advance(s, s.step, 1, true);
       if (s.phase === 'reveal') { lots++; const t = G.voiceText(s, 'tease'); assert.equal(G.hostView(s, 0).lot.tease, t); if (t) { assert.equal(t, G.voiceText(s, 'tease')); told.push(t); } for (const p of ps) assert.ok(!('tease' in G.playerView(s, p.id, 0).lot)); }
-      else if (s.phase !== 'result') assert.equal(G.voiceText(s, 'tease'), null);
+      else if (!['hearts', 'result'].includes(s.phase)) assert.equal(G.voiceText(s, 'tease'), null);
     }
     if (g === 39) { assert.equal(told.length, 0); continue; }
     said += told.length; told.forEach((t) => words.add(t)); assert.equal(new Set(told).size, told.length);
@@ -200,7 +201,7 @@ test('talking paintings: voices take turns, only the TV hears of them, and they 
   }
   assert.equal(casts.length, 23); const per = CAST.map((c) => casts.filter((x) => x === c.id).length); assert.ok(Math.max(...per) - Math.min(...per) <= 1, per.join());
   const q = G.newRoom(); G.join(q, 'A'); G.join(q, 'B'); G.options(q, { talking: false }); G.options(q, { talking: 'yes', teasing: true }); assert.equal(G.hostView(q, 0).talking, false);
-  G.start(q); G.advance(q, q.step, 0); G.advance(q, q.step, 0, true); G.advance(q, q.step, 0); assert.equal(q.phase, 'show'); assert.ok(!('voice' in G.hostView(q, 0).lot));
+  G.start(q); G.advance(q, q.step, 0); G.advance(q, q.step, 0, true); assert.equal(q.phase, 'show'); assert.ok(!('voice' in G.hostView(q, 0).lot));
   delete q.talking; for (const l of q.lots) delete l.cast; assert.ok(!('voice' in G.hostView(q, 0).lot)); // a show that began before this was added
 });
 test('what paintings say never hints at a title, and every line has been recorded', () => {
@@ -215,7 +216,7 @@ test('the gallery wall shows only paintings whose turn is over, and only the TV 
   const { s } = show(4, { rounds: 2 }); assert.equal(s.phase, 'draw'); assert.deepEqual(G.hostView(s, 0).past, []);
   for (let i = 0; i < 300 && s.phase !== 'finale'; i++) {
     const v = G.hostView(s, 0), n = s.phase === 'finale' || s.phase === 'standings' ? s.lots.length : s.cur; assert.equal(v.past.length, n, s.phase); v.past.forEach((p, k) => { assert.equal(p.i, k); assert.equal(p.id, s.lots[k].id); assert.ok('wins' in s.lots[k]); });
-    if (v.lot) { assert.equal(v.lot.i, s.cur); if (!['reveal', 'result'].includes(s.phase)) assert.ok(!('title' in v.lot)); } assert.ok(!('past' in G.playerView(s, s.players[0].id, 0))); G.advance(s, s.step, 0, true);
+    if (v.lot) { assert.equal(v.lot.i, s.cur); if (!['reveal', 'hearts', 'result'].includes(s.phase)) assert.ok(!('title' in v.lot)); } assert.ok(!('past' in G.playerView(s, s.players[0].id, 0))); G.advance(s, s.step, 0, true);
   }
   assert.equal(G.hostView(s, 0).past.length, 8);
   const store = memoryStore(), handle = makeHandler(store), call = async (b) => (await handle(new Request('http://x/api/game', { method: 'POST', body: JSON.stringify(b) }))).json(); process.env.HOST_PASSCODE ??= 'test';
@@ -263,43 +264,30 @@ test('a phone can give up its own name before the show, and only then', async ()
   assert.ok((await ask('leave', { token: 'nobody' })).error); assert.equal((await ask('leave', { token: a.token })).ok, true); assert.equal(await names(), 'Bob,Cat'); assert.ok((await ask('state', { token: a.token })).error);
   await store.update(s.code, (x) => { G.start(x); }); assert.ok((await ask('leave', { token: b.token })).error); assert.equal(await names(), 'Bob,Cat');
 });
-test('secret orders: two wishes that the wall can fill, new ones each round, and nobody else can see them', () => {
-  for (let g = 0; g < 60; g++) for (const n of [4, 8, 16]) {
-    const { s, ps } = show(n, { rounds: 2 }); let before = null;
-    for (const r of [1, 2]) {
-      assert.equal(G.playerView(s, ps[0].id, 0).order, undefined); G.advance(s, s.step, 0, true); assert.equal(s.phase, 'orders');
-      for (const p of ps) {
-        const o = s.orders[p.id], wall = G.roundLots(s).filter((l) => l.artist !== p.id).map((l) => LOTS[l.phrase].w); assert.equal(o.length, 2); assert.notEqual(o[0].w, o[1].w); assert.deepEqual(o.map((x) => x.pay), [800, 500]);
-        for (const x of o) assert.ok(wall.some((w) => w.includes(x.w)) && !x.done); if (n >= 8) assert.ok(wall.filter((w) => w.includes(o[0].w)).length >= 2); if (before && n === 16) assert.ok(!before[p.id].some((x) => x.w === o[0].w));
-        assert.deepEqual(G.playerView(s, p.id, 0).order, o.map((x) => ({ name: WISHES[x.w], pay: x.pay, done: false })));
-      }
-      const tv = JSON.stringify(G.hostView(s, 0)); assert.ok(!Object.values(WISHES).some((x) => tv.includes(x)) && !tv.includes('"pay"')); before = s.orders; if (r === 1) for (let i = 0; i < 300 && s.phase !== 'draw'; i++) G.advance(s, s.step, 0, true);
-    }
-  }
+test('hearts: secret, changeable until the bidding, and never given by the artist', () => {
+  const { s, ps } = show(4, { guest: true }); assert.throws(() => G.love(s, ps[0].id, 3), /closed/); G.advance(s, s.step, 0, true); assert.equal(s.phase, 'show');
+  const l = G.lot(s), art = ps.find((p) => p.id === l.artist), [x, y, z] = ps.filter((p) => p !== art); assert.throws(() => G.love(s, art.id, 5), /know this one/);
+  for (const n of [0, 6, 2.5, '3', null]) assert.throws(() => G.love(s, x.id, n), /one to five/);
+  G.love(s, x.id, 1); G.love(s, x.id, 5); assert.equal(G.playerView(s, x.id, 0).lot.love, 5); assert.equal(G.playerView(s, y.id, 0).lot.love, null); assert.deepEqual([G.hostView(s, 0).lot.voted, G.hostView(s, 0).lot.voters], [1, 3]);
+  G.advance(s, s.step, 0); assert.equal(s.phase, 'love'); assert.equal(G.advance(s, s.step, 1), false); G.love(s, y.id, 2); G.love(s, z.id, 2); assert.equal(G.advance(s, s.step, 1), true); assert.equal(s.phase, 'bid'); assert.throws(() => G.love(s, x.id, 1), /closed/);
+  for (const phase of ['bid', 'sold', 'guess', 'reveal']) { assert.equal(s.phase, phase); for (const v of [G.hostView(s, 1), ...ps.map((p) => G.playerView(s, p.id, 1))]) for (const k of ['score', 'pay', 'gain', 'hearts']) assert.ok(!(k in v.lot), phase + k); G.advance(s, s.step, 1, true); }
+  assert.equal(s.phase, 'hearts'); assert.equal(G.hostView(s, 1).lot.score, 3); assert.ok(!('score' in G.playerView(s, x.id, 1).lot)); G.advance(s, s.step, 1); assert.equal(G.playerView(s, x.id, 1).lot.pay, 600); assert.ok(!JSON.stringify(G.hostView(s, 1)).includes('"hearts":{'));
 });
-test('the museum pays for the best open wish, crosses off only that one, and only for the right title', () => {
-  const play = (tags, order, price, right = true) => {
-    const { s, ps } = show(4); toBid(s); const l = G.lot(s), p = bidder(s, ps); l.phrase = LOTS.findIndex((x) => x.w === tags); l.options = [LOTS[l.phrase].t, ...LOTS[l.phrase].d]; s.orders[p.id] = [{ w: order[0], pay: 800, done: !!order[2] }, { w: order[1], pay: 500, done: false }];
-    G.bid(s, p.id, price, 1); G.advance(s, s.step, 2, true); G.advance(s, s.step, 2, true); G.guess(s, p.id, right ? 0 : 1, 2); G.advance(s, s.step, 2, true); assert.equal(s.phase, 'reveal'); assert.equal(G.playerView(s, p.id, 2).order, undefined);
-    const tv = G.hostView(s, 2).lot; G.advance(s, s.step, 2); const v = G.playerView(s, p.id, 2); assert.equal(tv.gain, v.lot.gain); assert.equal(v.me.cash, 1000 + v.lot.gain); return [v.lot.gain, tv.paid, tv.wish, s.orders[p.id].map((o) => o.done)];
-  };
-  assert.deepEqual(play('FM', ['F', 'M'], 550), [250, 800, 'Animals with fur', [true, false]]); assert.deepEqual(play('FM', ['F', 'M', 1], 550), [-50, 500, 'On the move', [true, true]]);
-  assert.deepEqual(play('FM', ['X', 'E'], 150), [50, 200, null, [false, false]]); assert.deepEqual(play('FM', ['F', 'M'], 550, false), [-550, 0, null, [false, false]]); assert.deepEqual(play('FM', ['F', 'E'], 1000), [-200, 800, 'Animals with fur', [true, false]]);
+test('the score is the average to the nearest half heart, and it pays the same whatever the price', () => {
+  for (const [v, want] of [[[], 3], [[1], 1], [[5, 5, 5], 5], [[3, 4], 3.5], [[1, 1, 2], 1.5], [[4, 4, 5], 4.5], [[1, 5], 3]]) assert.equal(G.score({ hearts: Object.fromEntries(v.map((n, i) => [i, n])) }), want);
+  const play = (price, right, n = 4) => { const { s, ps } = show(4); G.advance(s, s.step, 0, true); const l = G.lot(s), p = bidder(s, ps); for (const q of ps) if (q.id !== l.artist) G.love(s, q.id, n); toBid(s); G.bid(s, p.id, price, 1); G.advance(s, s.step, 2, true); G.advance(s, s.step, 2, true); G.guess(s, p.id, l.options.indexOf(LOTS[l.phrase].t) ^ (right ? 0 : 1), 2); G.advance(s, s.step, 2, true); G.advance(s, s.step, 2); G.advance(s, s.step, 2); const v = G.playerView(s, p.id, 2); assert.equal(v.me.cash, 1000 + v.lot.gain); assert.equal(G.hostView(s, 2).lot.gain, v.lot.gain); return v.lot.gain; };
+  assert.equal(play(500, true), 500); assert.equal(play(500, false), 300); assert.equal(play(1000, true), 0); assert.equal(play(1000, false, 1), -800);
 });
 test('no bid limit except your own money, and no bid ends the sale early', () => {
   const { s, ps } = show(4); toBid(s); const x = bidder(s, ps), y = bidder(s, ps, [x]); x.cash = 2300; G.bid(s, y.id, 1000, 1); assert.ok(s.deadline > 9000); G.bid(s, x.id, 2300, 1); assert.equal(G.lot(s).price, 2300); assert.equal(G.advance(s, s.step, 2), false); assert.throws(() => G.bid(s, y.id, 2350, 2), /that much money/);
 });
 test('artists who sold late in round one sell early in round two, and nobody can tell exactly when', () => {
   const orders = new Set(); for (let g = 0; g < 40; g++) { const { s } = show(8, { rounds: 2 }), one = s.lots.map((l) => l.artist); while (s.round === 1) G.advance(s, s.step, 0, true); const two = G.roundLots(s).map((l) => l.artist); assert.deepEqual([...two].sort(), [...one].sort()); assert.deepEqual(two.slice(0, 4).sort(), one.slice(4).sort()); orders.add(two.map((a) => one.indexOf(a)).join()); }
-  assert.ok(orders.size > 20); const { s } = show(3, { rounds: 2 }); toBid(s); const n = G.join(s, 'Latecomer'); assert.ok(G.playerView(s, n.id, 0).order.length >= 1); while (s.round === 1) G.advance(s, s.step, 0, true); assert.equal(new Set(G.roundLots(s).map((l) => l.artist)).size, 4);
-});
-test('every idea fits at least two wishes, and a small child\'s drawing fits them all', () => {
-  for (const l of LOTS) { assert.ok(l.w.length >= 2 && new Set(l.w).size === l.w.length, l.t); for (const w of l.w) assert.ok(WISHES[w], l.t); } for (const w of Object.keys(WISHES)) assert.ok(LOTS.filter((l) => l.w.includes(w)).length >= 12, w);
-  const { s, ps } = show(3, { guest: true }); G.advance(s, s.step, 0, true); assert.ok(ps.every((p) => G.worth(s, p.id, s.lots.at(-1)).pay === 800));
+  assert.ok(orders.size > 20); const { s } = show(3, { rounds: 2 }); toBid(s); const n = G.join(s, 'Latecomer'); while (s.round === 1) G.advance(s, s.step, 0, true); assert.equal(new Set(G.roundLots(s).map((l) => l.artist)).size, 4);
 });
 test('the auctioneer has plenty to say, and "going once" is over before "going twice"', () => {
   const count = (k) => Object.keys(LINES).filter((x) => x.startsWith(k) && /^\d*$/.test(x.slice(k.length))); assert.equal(new Set(Object.values(LINES)).size, Object.keys(LINES).length);
-  for (const k of ['once', 'twice', 'first', 'again', 'last', 'mid', 'early', 'still', 'high', 'leap', 'duel', 'save', 'open', 'quip', 'sold', 'pass', 'guess', 'right', 'wrong', 'house', 'ten', 'pencils', 'blank', 'standings', 'finale', 'bye', 'hush', 'list', 'over', 'steal']) assert.ok(count(k).length >= 5, k);
+  for (const k of ['once', 'twice', 'first', 'again', 'last', 'mid', 'early', 'still', 'high', 'leap', 'duel', 'save', 'open', 'quip', 'sold', 'pass', 'guess', 'right', 'wrong', 'house', 'ten', 'pencils', 'blank', 'standings', 'finale', 'bye', 'hush', 'vote', 'adored', 'liked', 'mild', 'chilly', 'gain', 'over', 'steal']) assert.ok(count(k).length >= 5, k);
   if (recorded) for (const k of [...count('once'), ...count('twice'), ...count('save')]) assert.ok(statSync(new URL(`../public/voice/${k}.mp3`, import.meta.url)).size < 2.45 * 16000, k); // 16,000 bytes last one second
   const { s } = show(4), calls = []; while (s.phase !== 'finale') { if (s.phase === 'bid') { const l = G.lot(s); G.bid(s, s.players.find((p) => p.id !== l.artist && p.cash >= 50).id, 50, 0); } if (s.phase === 'reveal') { const t = G.voiceText(s, 'reveal'), v = G.hostView(s, 0).lot; assert.ok(t.startsWith(v.unveil + '... ' + v.title) && t.endsWith(v.artist + '!')); calls.push(v.unveil); } G.advance(s, s.step, 0, true); }
   calls.forEach((c, i) => assert.notEqual(c, calls[i - 1]));

@@ -1,5 +1,5 @@
 import { api, $, h, money, store, picture, stayAwake } from './common.js';
-import { title, paddle, lights, sign, wishIcon, letter, EXAMPLE } from './art.js';
+import { title, paddle, lights, sign, heart, hearts, EXAMPLE } from './art.js';
 import { burst } from './fx.js';
 import { buzz } from './buzz.js';
 import { easel as openEasel } from './easel.js';
@@ -25,16 +25,16 @@ function react(a, b) {
   if (b.phase === 'lobby') { store.del('art:guest' + b.code); cashShown = null; tell('A new auction is starting. You are still in.', 4000); return; }
   document.querySelector('dialog')?.close(); // the rules must never cover a turn
   if (b.phase === 'draw' && b.draw) buzz('start');
-  if (b.phase === 'orders') buzz('start');
+  if (b.phase === 'love' && !B.insider && !B.love) buzz('start');
   if (b.phase === 'bid' && !B.insider) buzz('start');
   if (b.phase === 'sold') { if (B.iHigh) { buzz('bought'); flash('good'); burst({ y: 0.35, n: 50 }); } else if (B.mine && B.high) { buzz('win'); burst({ y: 0.35, n: 40, kind: 'coin' }); } else buzz('sold'); }
   if (b.phase === 'guess' && !B.insider) buzz('start');
   if (b.phase === 'result') { if (B.iHigh ? B.gain > 0 : B.win) { buzz('win'); flash('good'); burst({ y: 0.35, n: 90 }); burst({ y: 0.35, n: 30, kind: 'coin' }); } else if (B.iHigh && B.gain) { buzz('wrong'); flash('bad'); } }
   if (b.phase === 'finale' && b.rank === 1) { buzz('win'); burst({ y: 0.3, n: 160 }); setTimeout(() => burst({ y: 0.3, n: 60, kind: 'coin' }), 700); }
 }
-const RULES = [['draw', 'Draw', 'Your phone offers three secret ideas. Pick one and draw it. Tap "Show me how" to get an outline you can trace. No letters, no numbers, no telling. It does not have to be good.'], ['secret', 'Secret order', 'Your phone shows two wishes. Buy a painting that fits, and the museum pays $800 for the first wish and $500 for the second. Each wish pays once. Anything else pays $200. You get new wishes every round.'],
-  ['bid', 'Bid', 'Every drawing is auctioned. The highest bid buys it. The artist keeps the money. Stop before it costs more than it pays.'],
-  ['name', 'Name it', 'Pick the real title from four. The buyer is only paid for the right title. If you didn\'t buy it, the right title pays $50.'], ['crown', 'Win', 'You start with $1,000. The most money at the end wins.']];
+const RULES = [['draw', 'Draw', 'Your phone offers three secret ideas. Pick one and draw it. Tap "Show me how" to get an outline you can trace. No letters, no numbers, no telling. It does not have to be good.'], ['love', 'Hearts', 'Everybody secretly gives each drawing one to five hearts. The average is its score.'],
+  ['bid', 'Bid', 'The highest bid buys the drawing, and the artist keeps the money. Then the buyer is paid $200 for every heart in the score. Buy what the family will love.'],
+  ['name', 'Name it', 'Pick the real title from four. It pays the buyer $200, and everybody else $50.'], ['crown', 'Win', 'You start with $1,000. The most money at the end wins.']];
 function help() {
   const d = h('dialog', { onclose: () => d.remove(), 'aria-label': 'How to play' }, h('h2', {}, 'How to play'), RULES.map(([i, t, x]) => h('div', { class: 'rule' }, sign(i), h('p', {}, h('b', {}, t), x))), h('button', { onclick: () => d.close() }, 'Got it'));
   document.body.append(d); d.showModal();
@@ -92,7 +92,7 @@ let cashShown = null;
 // Tapping your own money shows everybody's.
 function purses() {
   // After a sale the totals would show who the artist is, so they wait for the answer.
-  if (['sold', 'guess', 'reveal'].includes(v.phase)) return tell('You can see this again after the answer. It would give the artist away.', 4000);
+  if (['sold', 'guess', 'reveal', 'hearts'].includes(v.phase)) return tell('You can see this again after the answer. It would give the artist away.', 4000);
   const d = h('dialog', { onclose: () => d.remove(), 'aria-label': 'The money' }, h('h2', {}, 'The money'), h('div', { class: 'purses' }, [...v.players].sort((a, b) => b.cash - a.cash).map((p) => h('p', { class: p.id === v.me.id ? 'mine' : '' }, paddle(p.no), h('span', {}, p.id === v.me.id ? `${p.name} (you)` : p.name), h('b', {}, money(p.cash))))), h('button', { onclick: () => d.close() }, 'Close'));
   document.body.append(d); d.showModal(); d.scrollTop = 0;
 }
@@ -101,18 +101,15 @@ function purse() {
   if (from !== null && from !== to) { b.classList.add(to > from ? 'up' : 'down'); const t0 = performance.now(); (function f(t) { const p = Math.min(1, Math.max(0, (t - t0) / 900)); b.textContent = money(Math.round((from + (to - from) * p) / 10) * 10); if (p < 1) requestAnimationFrame(f); else b.textContent = money(to); })(t0); }
   return b;
 }
-const top = () => h('div', { class: 'top' }, paddle(v.me.no), h('span', {}, v.me.name), v.phase === 'reveal' ? '' : purse(), h('button', { class: 'quiet ask', 'aria-label': 'How to play', onclick: help }, '?'));
+const top = () => h('div', { class: 'top' }, paddle(v.me.no), h('span', {}, v.me.name), ['reveal', 'hearts'].includes(v.phase) ? '' : purse(), h('button', { class: 'quiet ask', 'aria-label': 'How to play', onclick: help }, '?'));
 const bar = () => { const b = h('div', { class: 'bar' }, h('i')); b.dataset.total = Math.max(left(), 1); return b; };
 setInterval(() => { const b = $('.bar'); if (b) { const s = left(); b.firstChild.style.transform = `scaleX(${Math.min(1, s / Math.max(+b.dataset.total, 9000))})`; b.classList.toggle('hot', s < 6000); } const t = $('#secs'); if (t) t.textContent = Math.min(Math.ceil(left() / 1000), 99); }, 100);
-// The secret order: what the museum would pay this player for. It never says whether the painting on show fits, because that would be a hint.
-const orderCard = (big) => v.order?.length > 0 && h('div', { class: `order ${big ? 'big' : ''}` }, h('b', {}, 'Your secret order'), v.order.map((o) => h('p', { class: o.done ? 'cross' : '' }, wishIcon(o.name), h('span', {}, o.name), h('i', {}, o.done ? 'Paid' : money(o.pay)))), h('p', { class: 'rest' }, wishIcon(), h('span', {}, 'Anything else'), h('i', {}, '$200')));
-// A new order arrives in a sealed letter. A tap opens it, and it opens by itself for anybody who waits.
-let opened = '';
-function sealed() {
-  const at = v.code + v.step, lid = h('button', { class: 'sealed', 'data-buzz': 1 }, letter(), h('span', {}, 'Tap to open your secret order')), box = h('div', { class: 'post' }, orderCard(true), opened !== at && lid); let going = false;
-  const open = () => { if (going) return; going = true; opened = at; buzz('bid'); lid.classList.add('open'); setTimeout(() => lid.remove(), 900); };
-  lid.addEventListener('click', open); if (opened !== at) setTimeout(() => { if (lid.isConnected) open(); }, 4500); return box;
-}
+// Hearts for the painting on the TV. A tap can be changed until the bidding starts.
+const WORDS = ['Not for me', 'It has its moments', 'I like it', 'Lovely', 'I adore it!'];
+const lovePage = (L) => [h('div', { class: 'mid' }, h('h1', { class: 'c' }, 'How much do you like it?'), h('p', { class: 'dim c' }, 'Look at the TV. If it makes you smile, be generous.'),
+  h('div', { class: 'give', role: 'group', 'aria-label': 'Hearts' }, [1, 2, 3, 4, 5].map((n) => h('button', { 'aria-label': `${n} ${n > 1 ? 'hearts' : 'heart'}`, 'aria-pressed': String(L.love === n), onclick: () => { buzz('tap'); act('love', { n }); } }, heart(n <= (L.love ?? 0) ? 1 : 0)))),
+  h('p', { class: 'said c' }, L.love ? WORDS[L.love - 1] : 'Tap one to five hearts'), h('p', { class: 'dim c' }, L.love ? 'You can still change it. Nobody sees what you gave.' : 'Nobody sees what you gave.')), v.phase === 'love' && bar()];
+const mine = (L) => h('div', { class: 'gave' }, L.love ? [h('p', {}, 'You gave it ', hearts(L.love)), h('p', {}, 'If everybody agrees, it pays ', h('b', {}, money(L.love * 200)))] : h('p', {}, 'It pays the buyer $200 for every heart in the average.'));
 const message = (big, small, icon = 'tv', tone = '') => h('div', { class: `mid card ${tone}` }, sign(icon), h('h1', {}, big), small && h('p', {}, small));
 const muteText = () => (v.muted ? 'Turn the TV sound on' : 'Mute the TV');
 // The first tap asks, and the second tap does it.
@@ -163,12 +160,12 @@ function render() {
   if (guestMode && v.phase === 'lobby') return; guestMode = false;
   const L = v.lot;
   // Only redraw when something this phone shows has changed.
-  const key = JSON.stringify([v.phase, v.slide, v.tried?.includes(v.me.id), v.step, v.paused, v.me, v.phase === 'lobby' && [v.players.length, v.guest], v.draw?.done, v.draw?.phrase, L && [L.price, L.high, L.myGuess], v.order]);
+  const key = JSON.stringify([v.phase, v.slide, v.tried?.includes(v.me.id), v.step, v.paused, v.me, v.phase === 'lobby' && [v.players.length, v.guest], v.draw?.done, v.draw?.phrase, L && [L.price, L.high, L.myGuess, L.love]]);
   if (key === shown) return; shown = key;
   if (v.paused && v.phase !== 'draw') return put(top(), message('Paused', 'Back in a moment.'), menu() ?? '');
   const page = {
     lobby: () => [h('div', { class: 'mid' }, waver(), h('h1', { class: 'c' }, `Welcome, ${v.me.name}!`), h('p', { class: 'dim c' }, v.guest ? `${v.guest}'s artwork is ready for the auction.` : `You are paddle number ${v.me.no}. Watch the TV for the start.`),
-      h('div', { class: 'new' }, letter(), h('div', {}, h('b', {}, 'New game: Secret Orders'), h('p', {}, 'Being first to $1,000 does not win. Your phone will tell you what to buy, and what it is worth to you.'))),
+      h('div', { class: 'new' }, sign('love'), h('div', {}, h('b', {}, 'New: hearts!'), h('p', {}, 'Buy the drawings everybody will love. The more hearts one gets, the more it pays.'))),
       v.me.lead && h('button', { disabled: v.players.length < 2, onclick: () => act('start') }, v.players.length < 2 ? 'Waiting for another player' : `Start with ${v.players.length} players`),
       h('button', { class: 'quiet', onclick: pad }, 'Try the drawing tools'),
       h('button', { class: 'quiet', onclick: help }, 'How to play'),
@@ -176,14 +173,16 @@ function render() {
       h('button', { class: 'quiet', onclick: guestEasel }, v.guest ? 'Redo the toddler\'s drawing' : 'Let a toddler draw one'))],
     intro: () => [lesson()],
     draw: () => (v.draw ? [message('Handed in!', 'Keep your idea secret. The auction starts when everyone is done.', 'secret')] : [message('Artists at work', 'You\'ll get ideas to draw in the next round. You can still bid in this one.', 'draw')]),
-    orders: () => [h('div', { class: 'mid' }, h('h1', { class: 'c' }, v.round > 1 ? 'Your new wishes' : 'Your two wishes'), sealed(), h('p', { class: 'c' }, 'Buy a painting that fits, name it, and the museum pays you this much. Each wish pays once.'), h('p', { class: 'dim c' }, `${v.guest && v.round === 1 ? `${v.guest}'s drawing fits every wish. ` : ''}Keep your list to yourself.`))],
-    show: () => [message(L.insider ? 'This one is yours' : 'Eyes on the TV', L.insider ? 'Keep a straight face. You get the money if it sells.' : 'A new work is coming up. Is it on your list?', L.insider ? 'secret' : 'tv'), orderCard()],
+    show: () => (L.insider ? [message('This one is yours', 'Keep a straight face. You get the money if it sells.', 'secret')] : lovePage(L)),
+    love: () => page.show(),
     bid: () => bidPage(L),
-    sold: () => [message(L.iHigh ? 'You bought it!' : L.high ? `Sold to ${L.high}` : 'No bids', L.iHigh ? `You paid ${money(L.price)}. Now name it right, so that the museum pays you.` : L.mine && L.high ? `You earned ${money(L.price)}. Say nothing.` : 'Next, guess the title.', L.mine && L.high ? 'money' : 'gavel', L.iHigh ? 'good' : ''), orderCard()],
-    guess: () => (L.insider ? [message('This one is yours', 'Enjoy watching them guess.', 'secret')] : [h('div', { class: 'task' }, sign('name'), h('h2', {}, L.iHigh ? 'Name it right to get paid' : 'Guess the title to win $50')), bar(),
+    sold: () => [message(L.iHigh ? 'You bought it!' : L.high ? `Sold to ${L.high}` : 'No bids', L.iHigh ? `You paid ${money(L.price)}. Name it right for another $200.` : L.mine && L.high ? `You earned ${money(L.price)}. Say nothing.` : 'Next, guess the title.', L.mine && L.high ? 'money' : 'gavel', L.iHigh ? 'good' : '')],
+    guess: () => (L.insider ? [message('This one is yours', 'Enjoy watching them guess.', 'secret')] : [h('div', { class: 'task' }, sign('name'), h('h2', {}, L.iHigh ? 'Name it to win $200' : 'Name it to win $50')), bar(),
       h('div', { class: 'opts' }, L.options.map((o, i) => h('button', { class: L.myGuess === i ? 'on' : '', 'aria-pressed': L.myGuess === i, onclick: () => act('guess', { choice: i }) }, h('b', {}, 'ABCD'[i]), h('span', {}, o)))), h('p', { class: 'dim' }, L.myGuess == null ? 'What do you think the picture on the TV shows?' : 'Saved. You can still change it.')]),
     reveal: () => [message('Eyes on the TV', 'Here comes the answer.')],
-    result: () => [message(L.iHigh && L.win ? (L.gain > 0 ? `You made ${money(L.gain)}` : L.gain ? `You lost ${money(-L.gain)}` : 'You broke even') : L.win ? `You won ${money(L.win)}` : L.insider ? 'Your secret is out' : L.myGuess == null ? 'No guess this time' : 'Not this time', `It was "${L.options[L.answer]}", by ${L.artist}.${L.iHigh ? ` You paid ${money(L.price)}, and ${!L.win ? 'got nothing back' : L.wish ? `your wish "${L.wish}" paid ${money(L.win)}` : `got ${money(L.win)}, because it filled no wish`}.` : ''} You now have ${money(v.me.cash)}.`, L.win ? 'money' : L.insider ? 'secret' : 'name', (L.iHigh ? L.gain > 0 : L.win) ? 'good' : L.iHigh && L.gain ? 'bad' : ''), orderCard()],
+    hearts: () => [message('Eyes on the TV', L.insider ? 'How much did they love it?' : L.iHigh ? 'Count the hearts. They are money.' : 'How many hearts did it get?', 'love')],
+    result: () => [L.iHigh ? message(L.gain > 0 ? `You made ${money(L.gain)}!` : L.gain ? `You lost ${money(-L.gain)}` : 'You broke even', h('span', { class: 'sum' }, [['You paid', -L.price], [hearts(L.score), L.pay], L.win > 0 && ['Right title', L.win]].filter(Boolean).map(([a, n]) => h('span', {}, h('span', {}, a), h('b', {}, `${n < 0 ? '-' : '+'}${money(Math.abs(n))}`)))), 'money', L.gain > 0 ? 'good' : L.gain ? 'bad' : '')
+      : message(L.win ? `You won ${money(L.win)}` : L.insider ? 'Your secret is out' : L.myGuess == null ? 'No guess this time' : 'Not this time', h('span', {}, hearts(L.score, 'block'), `It was "${L.options[L.answer]}", by ${L.artist}.`), L.win ? 'money' : L.insider ? 'secret' : 'name', L.win ? 'good' : '')],
     standings: () => [message(`You have ${money(v.me.cash)}`, `You are number ${v.players.filter((p) => p.cash > v.me.cash).length + 1} of ${v.players.length}. The next round starts soon.`, 'money')],
   };
   if (v.phase === 'draw' && v.draw?.choices) return put(top(), ...ideas(v.draw), menu() ?? '');
@@ -210,8 +209,8 @@ function ideas(d) {
 function lesson() {
   const n = v.slide ?? 0;
   if (n === 0) return message('Eyes on the TV', 'Here is how to play. The most money at the end wins.');
-  if (n === 5) return h('div', { class: 'mid card' }, h('h1', {}, 'Ways to get rich'), h('ul', {}, ['Sell your drawing', 'Buy what is on your list', 'Guess the others: $50 each'].map((x) => h('li', {}, x))));
-  if (n < 5) { const [i, t, x] = [null, ['draw', '1. Draw', `You will see three secret ideas here. Pick your favorite, like "${EXAMPLE.title}", and draw it. You can trace an outline, and there are stickers to help.`], ['secret', '2. Secret order', 'Two wishes will appear here. They pay $800 and $500. Anything else pays $200.'], ['bid', '3. Bid', 'Prices will appear here. Tap one to bid. The artist gets the money.'], ['name', '4. Name it', 'Four titles will appear here. Tap the real one. The buyer is only paid for the right one.']][n]; return message(t, x, i); }
+  if (n === 5) return h('div', { class: 'mid card' }, h('h1', {}, 'Ways to get rich'), h('ul', {}, ['Sell your drawing', 'Buy what everybody will love', 'Name the others: $50 each'].map((x) => h('li', {}, x))));
+  if (n < 5) { const [i, t, x] = [null, ['draw', '1. Draw', `You will see three secret ideas here. Pick your favorite, like "${EXAMPLE.title}", and draw it. You can trace an outline, and there are stickers to help.`], ['love', '2. Hearts', 'Five hearts will appear here. Tap how much you like the drawing on the TV. It is secret.'], ['bid', '3. Bid', 'Prices will appear here. Tap one to bid. Every heart in the average pays the buyer $200.'], ['name', '4. Name it', 'Four titles will appear here. Tap the real one. The right title pays too.']][n]; return message(t, x, i); }
   if (v.tried?.includes(v.me.id)) return h('div', { class: 'mid card good' }, paddle(v.me.no, 'hero up'), h('h1', {}, 'Your paddle is up!'), h('p', {}, 'That is how you bid. The auction starts in a moment.'));
   return h('div', { class: 'mid' }, h('h1', { class: 'c' }, 'Your turn!'), h('p', { class: 'dim c' }, 'Tap to raise your paddle. This one is free.'), h('button', { class: 'giant', 'data-buzz': 1, onclick: () => { buzz('bid'); act('try'); } }, 'Bid $50'));
 }
@@ -221,7 +220,7 @@ function bidPage(L) {
   const high = L.high && v.players.find((p) => p.name === L.high);
   return [h('div', { class: `mid bidding ${L.iHigh ? 'lead' : ''}` }, h('div', { class: 'holder' }, high && paddle(high.no), h('p', {}, L.high ? (L.iHigh ? 'You have the top bid!' : `${L.high} has the top bid`) : 'No bids yet. Be brave.')), h('p', { class: 'price' }, L.price ? money(L.price) : '$0'), bar(),
     h('div', { class: 'bids' }, steps.map((n) => { const b = h('button', { disabled: L.iHigh || n > v.me.cash, 'data-buzz': 1, 'aria-label': `Bid ${n} dollars`, onclick: () => { if (b.disabled) return; b.disabled = true; buzz('bid'); act('bid', { amount: n }).then((ok) => { if (!ok) shown = ''; }); } }, h('small', {}, 'Bid'), money(n)); return b; })),
-    orderCard() || h('p', { class: 'dim c' }, 'Anything you buy pays $200.'))];
+    mine(L))];
 }
 if (me && (!new URLSearchParams(location.search).get('room') || new URLSearchParams(location.search).get('room') === me.code)) { stayAwake(); api({ op: 'state', ...me }).then((x) => { take(x); poll(); }).catch((e) => { if (e.offline) { tell(e.message, 6000); setTimeout(() => location.reload(), 4000); } else { store.del('me'); me = null; joinPage(); } }); }
 else { me = null; joinPage(); }
